@@ -1,0 +1,6 @@
+{
+  "name": "Draftly",
+  "description": "A modern AI-powered Android productivity assistant for generating Emails, WhatsApp Replies, Messages, and Captions instantly.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
