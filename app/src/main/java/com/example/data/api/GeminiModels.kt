@@ -12,12 +12,13 @@ data class GenerateContentRequest(
 
 @JsonClass(generateAdapter = true)
 data class Content(
-    @Json(name = "parts") val parts: List<Part>
+    @Json(name = "parts") val parts: List<Part>,
+    @Json(name = "role") val role: String? = null
 )
 
 @JsonClass(generateAdapter = true)
 data class Part(
-    @Json(name = "text") val text: String
+    @Json(name = "text") val text: String? = null
 )
 
 @JsonClass(generateAdapter = true)

@@ -47,6 +47,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.os.Bundle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -344,6 +345,18 @@ fun HomeScreen(viewModel: DraftViewModel) {
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
+                    text = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(MultiLang.get(selectedLanguage, "tab_chat"))
+                        }
+                    },
+                    modifier = Modifier.testTag("chat_tab")
+                )
+                Tab(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
                     text = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -1113,18 +1126,53 @@ fun HomeScreen(viewModel: DraftViewModel) {
                                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                     modifier = Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState())
                                                 ) {
-                                                    // 1. Copy Action
-                                                    IconButton(
+                                                    // 1. Copy Action Button with visual feedback
+                                                    var isCopied by remember { mutableStateOf(false) }
+
+                                                    LaunchedEffect(isCopied) {
+                                                        if (isCopied) {
+                                                            delay(2000)
+                                                            isCopied = false
+                                                        }
+                                                    }
+
+                                                    Button(
                                                         onClick = {
                                                             clipboardManager.setText(AnnotatedString(editedText))
+                                                            isCopied = true
                                                             Toast.makeText(context, "Copied to clipboard!", Toast.LENGTH_SHORT).show()
                                                         },
+                                                        colors = ButtonDefaults.buttonColors(
+                                                            containerColor = if (isCopied) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onPrimary,
+                                                            contentColor = if (isCopied) Color.White else MaterialTheme.colorScheme.primary
+                                                        ),
+                                                        shape = RoundedCornerShape(20.dp),
+                                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                                         modifier = Modifier
-                                                            .size(40.dp)
-                                                            .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.1f), RoundedCornerShape(20.dp))
+                                                            .height(40.dp)
                                                             .testTag("copy_button")
                                                     ) {
-                                                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy text", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+                                                        AnimatedContent(
+                                                            targetState = isCopied,
+                                                            transitionSpec = {
+                                                                fadeIn() togetherWith fadeOut()
+                                                            },
+                                                            label = "copy_animation"
+                                                        ) { copied ->
+                                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                                Icon(
+                                                                    imageVector = if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
+                                                                    contentDescription = "Copy text to clipboard",
+                                                                    modifier = Modifier.size(16.dp)
+                                                                )
+                                                                Spacer(modifier = Modifier.width(6.dp))
+                                                                Text(
+                                                                    text = if (copied) "Copied!" else "Copy to Clipboard",
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    fontSize = 12.sp
+                                                                )
+                                                            }
+                                                        }
                                                     }
 
                                                     // 2. Edit Action
@@ -1367,8 +1415,17 @@ fun HomeScreen(viewModel: DraftViewModel) {
                     }
 
 
+                } else if (targetTab == 1) {
+                    // TAB 2: GEMINI CHATBOT (MULTI-TURN AI ASSISTANT)
+                    GeminiChatScreen(
+                        viewModel = viewModel,
+                        onUseAsDraft = { text ->
+                            viewModel.setEditState(text)
+                            selectedTab = 0
+                        }
+                    )
                 } else {
-                    // TAB 2: LIBRARY / HISTORIC GENERATIONS
+                    // TAB 3: LIBRARY / HISTORIC GENERATIONS
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -1638,13 +1695,26 @@ fun HomeScreen(viewModel: DraftViewModel) {
                                                 modifier = Modifier.fillMaxWidth(),
                                                 horizontalArrangement = Arrangement.End
                                             ) {
+                                                var isDraftCopied by remember { mutableStateOf(false) }
+                                                LaunchedEffect(isDraftCopied) {
+                                                    if (isDraftCopied) {
+                                                        delay(2000)
+                                                        isDraftCopied = false
+                                                    }
+                                                }
                                                 IconButton(
                                                     onClick = {
                                                         clipboardManager.setText(AnnotatedString(draft.generatedText))
-                                                        Toast.makeText(context, "Copied!", Toast.LENGTH_SHORT).show()
+                                                        isDraftCopied = true
+                                                        Toast.makeText(context, "Copied to clipboard!", Toast.LENGTH_SHORT).show()
                                                     }
                                                 ) {
-                                                    Icon(Icons.Default.ContentCopy, contentDescription = "Copy text", modifier = Modifier.size(20.dp))
+                                                    Icon(
+                                                        imageVector = if (isDraftCopied) Icons.Default.Check else Icons.Default.ContentCopy,
+                                                        contentDescription = "Copy text",
+                                                        tint = if (isDraftCopied) Color(0xFF2E7D32) else LocalContentColor.current,
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
                                                 }
 
                                                 IconButton(
@@ -1856,13 +1926,26 @@ fun HomeScreen(viewModel: DraftViewModel) {
                                                     modifier = Modifier.fillMaxWidth(),
                                                     horizontalArrangement = Arrangement.End
                                                 ) {
+                                                    var isLogCopied by remember { mutableStateOf(false) }
+                                                    LaunchedEffect(isLogCopied) {
+                                                        if (isLogCopied) {
+                                                            delay(2000)
+                                                            isLogCopied = false
+                                                        }
+                                                    }
                                                     IconButton(
                                                         onClick = {
                                                             clipboardManager.setText(AnnotatedString(log.generatedText))
-                                                            Toast.makeText(context, "Copied!", Toast.LENGTH_SHORT).show()
+                                                            isLogCopied = true
+                                                            Toast.makeText(context, "Copied to clipboard!", Toast.LENGTH_SHORT).show()
                                                         }
                                                     ) {
-                                                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy text", modifier = Modifier.size(20.dp))
+                                                        Icon(
+                                                            imageVector = if (isLogCopied) Icons.Default.Check else Icons.Default.ContentCopy,
+                                                            contentDescription = "Copy text",
+                                                            tint = if (isLogCopied) Color(0xFF2E7D32) else LocalContentColor.current,
+                                                            modifier = Modifier.size(20.dp)
+                                                        )
                                                     }
 
                                                     IconButton(
@@ -3676,6 +3759,577 @@ fun fetchEmailContacts(context: Context, searchQuery: String = ""): List<EmailCo
     return emailList
 }
 
+// --- Gemini Chatbot Multi-Turn Interface ---
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GeminiChatScreen(
+    viewModel: DraftViewModel,
+    onUseAsDraft: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+
+    val chatMessages by viewModel.chatMessages.collectAsStateWithLifecycle()
+    val isGenerating by viewModel.isChatGenerating.collectAsStateWithLifecycle()
+    val selectedModel by viewModel.selectedChatModel.collectAsStateWithLifecycle()
+    val selectedRole by viewModel.selectedChatRole.collectAsStateWithLifecycle()
+    val customSystemInstruction by viewModel.customSystemInstruction.collectAsStateWithLifecycle()
+    val chatInputText by viewModel.chatInputText.collectAsStateWithLifecycle()
+
+    var showRoleBottomSheet by remember { mutableStateOf(false) }
+    var showCustomRoleDialog by remember { mutableStateOf(false) }
+    var showClearConfirmDialog by remember { mutableStateOf(false) }
+
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+
+    // Auto-scroll to bottom when new messages arrive
+    LaunchedEffect(chatMessages.size, isGenerating) {
+        if (chatMessages.isNotEmpty()) {
+            listState.animateScrollToItem(chatMessages.size - 1)
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        // --- Top Bar Controls: Model Picker & Role Persona ---
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            tonalElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                // Row 1: Model Choice Pills
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "MODEL:",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // 1. Flash Lite (Fast)
+                        FilterChip(
+                            selected = selectedModel == "gemini-3.1-flash-lite-preview",
+                            onClick = { viewModel.updateChatModel("gemini-3.1-flash-lite-preview") },
+                            label = { Text("⚡ Fast (3.1 Lite)", fontSize = 11.sp) },
+                            modifier = Modifier.height(32.dp).testTag("model_flash_lite")
+                        )
+
+                        // 2. Flash 3.5 (General)
+                        FilterChip(
+                            selected = selectedModel == "gemini-3.5-flash",
+                            onClick = { viewModel.updateChatModel("gemini-3.5-flash") },
+                            label = { Text("✨ Flash 3.5", fontSize = 11.sp) },
+                            modifier = Modifier.height(32.dp).testTag("model_flash_3_5")
+                        )
+
+                        // 3. Pro Preview (Complex)
+                        FilterChip(
+                            selected = selectedModel == "gemini-3.1-pro-preview",
+                            onClick = { viewModel.updateChatModel("gemini-3.1-pro-preview") },
+                            label = { Text("🧠 Pro 3.1", fontSize = 11.sp) },
+                            modifier = Modifier.height(32.dp).testTag("model_pro")
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Row 2: Role Persona Selector & Clear Chat
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Surface(
+                        onClick = { showRoleBottomSheet = true },
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Tune,
+                                contentDescription = "Role Persona",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Role: ${selectedRole.title}",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                maxLines = 1
+                            )
+                            Spacer(modifier = Modifier.weight(1f))
+                            Icon(
+                                imageVector = Icons.Default.ArrowDropDown,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    // Clear Chat Button
+                    IconButton(
+                        onClick = { showClearConfirmDialog = true },
+                        modifier = Modifier
+                            .size(36.dp)
+                            .background(
+                                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
+                                RoundedCornerShape(18.dp)
+                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = "Clear Chat",
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // --- Active System Instruction Banner ---
+        val activeSystemInstruction = if (selectedRole.title == "Custom Role") {
+            if (customSystemInstruction.isNotBlank()) customSystemInstruction else "Default Custom AI Role"
+        } else {
+            selectedRole.systemInstruction
+        }
+
+        Surface(
+            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.SmartToy,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "System Role Instruction: $activeSystemInstruction",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        // --- Scrollable Chat Thread ---
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+            contentPadding = PaddingValues(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(chatMessages, key = { it.id }) { msg ->
+                ChatMessageBubble(
+                    message = msg,
+                    onCopy = {
+                        clipboardManager.setText(AnnotatedString(msg.text))
+                        Toast.makeText(context, "Copied to clipboard!", Toast.LENGTH_SHORT).show()
+                    },
+                    onUseAsDraft = {
+                        onUseAsDraft(msg.text)
+                        Toast.makeText(context, "Copied to Draft Editor!", Toast.LENGTH_SHORT).show()
+                    }
+                )
+            }
+
+            if (isGenerating) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            tonalElevation = 2.dp
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = "Gemini ($selectedModel) is thinking...",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- Starter Suggestions Chips ---
+        val quickPrompts = listOf(
+            "Draft a polite follow-up email",
+            "Brainstorm 3 headlines for my app",
+            "Proofread and improve tone",
+            "Translate my text to Hindi/Marathi"
+        )
+
+        androidx.compose.foundation.lazy.LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(quickPrompts) { prompt ->
+                SuggestionChip(
+                    onClick = { viewModel.sendChatMessage(prompt) },
+                    label = { Text(prompt, fontSize = 11.sp) },
+                    colors = SuggestionChipDefaults.suggestionChipColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                    ),
+                    modifier = Modifier.height(28.dp)
+                )
+            }
+        }
+
+        // --- Input Bar ---
+        Surface(
+            tonalElevation = 6.dp,
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = chatInputText,
+                    onValueChange = { viewModel.updateChatInput(it) },
+                    placeholder = { Text("Ask Gemini AI or request a draft refinement...", fontSize = 13.sp) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("chat_input_field"),
+                    shape = RoundedCornerShape(24.dp),
+                    maxLines = 4,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedContainerColor = MaterialTheme.colorScheme.background,
+                        focusedContainerColor = MaterialTheme.colorScheme.background
+                    )
+                )
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                FloatingActionButton(
+                    onClick = { viewModel.sendChatMessage() },
+                    containerColor = if (chatInputText.isNotBlank() && !isGenerating) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = if (chatInputText.isNotBlank() && !isGenerating) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("send_chat_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = "Send message",
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+    }
+
+    // Role Selection Bottom Sheet
+    if (showRoleBottomSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showRoleBottomSheet = false }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp)
+            ) {
+                Text(
+                    text = "Select Gemini Chatbot Role",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "System instructions customize how Gemini approaches your requests.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                defaultChatRoles.forEach { role ->
+                    val isSelected = selectedRole.title == role.title
+                    Card(
+                        onClick = {
+                            viewModel.updateChatRole(role)
+                            showRoleBottomSheet = false
+                            if (role.title == "Custom Role") {
+                                showCustomRoleDialog = true
+                            }
+                        },
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = when (role.iconName) {
+                                    "Create" -> Icons.Default.Create
+                                    "Spellcheck" -> Icons.Default.Check
+                                    "Share" -> Icons.Default.Share
+                                    "Tune" -> Icons.Default.Tune
+                                    else -> Icons.Default.AutoAwesome
+                                },
+                                contentDescription = null,
+                                tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = role.title,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp
+                                )
+                                Text(
+                                    text = if (role.title == "Custom Role") "Write your own system instructions" else role.systemInstruction,
+                                    fontSize = 11.sp,
+                                    maxLines = 2,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = "Selected",
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+        }
+    }
+
+    // Custom System Instruction Dialog
+    if (showCustomRoleDialog) {
+        AlertDialog(
+            onDismissRequest = { showCustomRoleDialog = false },
+            title = { Text("Custom System Instructions") },
+            text = {
+                Column {
+                    Text(
+                        text = "Specify custom system instructions to guide Gemini's responses:",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = customSystemInstruction,
+                        onValueChange = { viewModel.updateCustomSystemInstruction(it) },
+                        placeholder = { Text("e.g. You are a tech startup founder reviewing pitch decks...") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(120.dp),
+                        maxLines = 5
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showCustomRoleDialog = false }) {
+                    Text("Save Role")
+                }
+            }
+        )
+    }
+
+    // Clear Chat Confirmation Dialog
+    if (showClearConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirmDialog = false },
+            title = { Text("Clear Chat Conversation?") },
+            text = { Text("This will reset the conversation thread history.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.clearChat()
+                    showClearConfirmDialog = false
+                }) {
+                    Text("Clear")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearConfirmDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun ChatMessageBubble(
+    message: ChatMessage,
+    onCopy: () -> Unit,
+    onUseAsDraft: () -> Unit
+) {
+    val isUser = message.sender == ChatSender.USER
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = if (isUser) Alignment.End else Alignment.Start
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(bottom = 2.dp)
+        ) {
+            if (!isUser) {
+                Icon(
+                    imageVector = Icons.Default.AutoAwesome,
+                    contentDescription = "Gemini",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "Gemini (${message.modelUsed ?: "3.5-flash"})",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            } else {
+                Text(
+                    text = "You",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(
+                topStart = 16.dp,
+                topEnd = 16.dp,
+                bottomStart = if (isUser) 16.dp else 4.dp,
+                bottomEnd = if (isUser) 4.dp else 16.dp
+            ),
+            color = if (message.isError) {
+                MaterialTheme.colorScheme.errorContainer
+            } else if (isUser) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            },
+            tonalElevation = if (isUser) 0.dp else 2.dp,
+            modifier = Modifier.widthIn(max = 300.dp)
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                SelectionContainer {
+                    Text(
+                        text = message.text,
+                        fontSize = 13.sp,
+                        color = if (message.isError) {
+                            MaterialTheme.colorScheme.onErrorContainer
+                        } else if (isUser) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
+
+                if (!isUser && !message.isError) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = onCopy,
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = "Copy AI Message",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(4.dp))
+
+                        AssistChip(
+                            onClick = onUseAsDraft,
+                            label = { Text("Use as Draft", fontSize = 10.sp) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                            },
+                            modifier = Modifier.height(26.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 // Support Structs
 object MultiLang {
     val languages = listOf("English", "Hindi", "Marathi")
@@ -3685,6 +4339,7 @@ object MultiLang {
             "app_title" to "Draftly",
             "app_subtitle" to "AI Communication Assistant",
             "tab_write" to "Write Draft",
+            "tab_chat" to "AI Chatbot",
             "tab_history" to "Draft History",
             "tab_sub_saved" to "❤️ Favorites",
             "tab_sub_history" to "🤖 Auto History Logs",
@@ -3729,6 +4384,7 @@ object MultiLang {
             "app_title" to "ड्राफ्टली",
             "app_subtitle" to "एआई संचार सहायक",
             "tab_write" to "ड्राफ्ट लिखें",
+            "tab_chat" to "एआई चैटबॉट",
             "tab_history" to "ड्राफ्ट इतिहास",
             "tab_sub_saved" to "❤️ पसंदीदा",
             "tab_sub_history" to "🤖 ऑटो-इतिहास लॉग",
@@ -3773,6 +4429,7 @@ object MultiLang {
             "app_title" to "ड्राफ्टली",
             "app_subtitle" to "एआय संवाद सहाय्यक",
             "tab_write" to "ड्राफ्ट लिहा",
+            "tab_chat" to "एआय चॅटबॉट",
             "tab_history" to "ड्राफ्ट इतिहास",
             "tab_sub_saved" to "❤️ आवडते",
             "tab_sub_history" to "🤖 ऑटो-इतिहास लॉग",
